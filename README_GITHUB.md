@@ -25,6 +25,7 @@ learner's Desktop; it can also be dropped into `devices/` and synced locally wit
 
 - `index.html` - simple one-button capture page (GitHub Pages, branch `main`, root)
 - `Capture Device.bat`, `deviceinfo.exe` - the only tool the learner runs
+- `.gitattributes` - keeps the bat CRLF and exe/db binary in git
 - `sync_devices.py` - relay -> `devices.db` merge (stdlib only)
 - `.github/workflows/sync-devices.yml` - runs the merge every 5 minutes
 - `devices.db` - SQLite registry: `devices(fp PRIMARY KEY, uuid, macs, label, added_at, raw)`;
