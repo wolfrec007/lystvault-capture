@@ -126,8 +126,7 @@ pre{background:#0b0b0e;border:1px solid #26262e;border-radius:8px;padding:10px;m
       try {
         var r = await fetch(RELAYS[i] + '/' + TOPIC, { method: 'POST', body: body });
         if (r.ok) {
-          setStatus('\u2713 ' + ((info && info.PCNAME) || 'This PC') + ' registered',
-                    'You can close this tab. A copy of deviceinfo.txt is on your Desktop.', 'good');
+          setStatus('\u2713 ' + ((info && info.PCNAME) || 'This PC') + ' registered', 'You can close this tab.', 'good');
           $('data').hidden = false;
           $('data').textContent = 'UUID ' + info.UUID + '\nFP   ' + info.FP.toLowerCase();
           return;
