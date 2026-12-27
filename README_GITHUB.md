@@ -8,7 +8,8 @@ purpose is to hand the learner a capture link and collect `deviceinfo.txt`.
 - `index.html` - capture page shared with the learner (GitHub Pages, branch `main`, root)
 - `deviceinfo.exe`, `Capture Device.bat` - capture tool (generic, contains no secrets)
 - `devices/` - the generated `deviceinfo.txt` files from learners
-- `devices.db` - SQLite device registry (table `devices(fp, uuid, macs, label, added_at, raw)`)
+- `devices.db` - SQLite device registry (table `devices(fp, uuid, macs, label, added_at, raw)`; `raw` keeps
+  the full `deviceinfo.txt` inventory)
 - `README_GITHUB.md` - this file
 
 **NEVER push the LystVault project here:** no `builder/`, `src/`, `dist/`, `Player.exe`
