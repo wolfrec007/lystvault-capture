@@ -1,119 +1,163 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LystVault - Device Capture</title>
+<title>LystVault - Register PC</title>
 <style>
-:root{--bg:#101014;--panel:#1b1b21;--box:#26262e;--text:#ececf1;--sub:#9a9aa6;--acc:#ff5848;--hover:#34343e;--ok:#4caf7d}
+:root{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI",sans-serif}
-.wrap{max-width:760px;margin:0 auto;padding:28px 20px 48px}
-h1{font-size:24px;margin:0 0 6px;color:var(--acc)}
-.lead{color:var(--sub);margin:0 0 24px}
-.step{background:var(--panel);border:1px solid #2c2c35;border-radius:10px;padding:16px 18px;margin-bottom:14px}
-.step h2{font-size:16px;margin:0 0 8px}
-.step h2 span{display:inline-block;background:var(--acc);color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px;text-align:center;font-size:13px;margin-right:8px}
-p{margin:6px 0}
-code{font-family:Consolas,monospace;background:var(--box);padding:1px 5px;border-radius:4px;font-size:13px}
-pre{background:#0b0b0e;border:1px solid #26262e;border-radius:8px;padding:12px;overflow:auto;font:12.5px/1.5 Consolas,monospace;white-space:pre-wrap;word-break:break-all;margin:10px 0}
-button{background:var(--hover);color:var(--text);border:0;border-radius:6px;padding:9px 16px;font:inherit;cursor:pointer;margin:3px 4px 3px 0}
-button:hover{background:#44444f}
-button.acc{background:var(--acc);color:#fff;font-weight:600}
-button.acc:hover{background:#e04a3a}
-.hint{color:var(--sub);font-size:13px}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#101014;color:#ececf1;font:16px/1.5 "Segoe UI",sans-serif;padding:20px}
+.card{width:100%;max-width:520px;background:#1b1b21;border:1px solid #2c2c35;border-radius:14px;padding:32px}
+h1{margin:0 0 8px;font-size:26px;color:#ff5848}
+p{margin:8px 0}
+.lead{color:#b9b9c6;font-size:17px}
+.btn{display:inline-block;margin-top:16px;padding:12px 20px;border:0;border-radius:8px;background:#ff5848;color:#fff;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn:hover{background:#e04a3a}
+.hint{color:#9a9aa6;font-size:13px;margin-top:14px}
+.big{font-size:20px;font-weight:600;margin-top:0}
+.good{color:#4caf7d}
 .bad{color:#ff8a80}
-.good{color:var(--ok)}
-ol{margin:6px 0 0;padding-left:22px}
-li{margin:3px 0}
-</style></head><body><div class="wrap">
-<h1>LystVault - Device Capture</h1>
-<p class="lead">Generate a <code>deviceinfo.txt</code> file for this PC. It contains the PC's hardware UUID and
-fingerprint plus a hardware/OS inventory (PC name, Windows, board/BIOS, CPU, RAM, GPU, disks, volumes, printers,
-network adapters). Nothing is uploaded anywhere.</p>
-
-<div class="step">
-  <h2><span>1</span>Paste this command in PowerShell</h2>
-  <p class="hint">Press <b>Win</b>, type <b>PowerShell</b>, open it, paste the line, press Enter. It downloads the capture
-  tool, runs it and opens the generated <code>deviceinfo.txt</code> from your Desktop.</p>
-  <pre id="ps">(loading...)</pre>
-  <button class="acc" onclick="copyCmd()">Copy command</button>
-  <span id="copyMsg" class="hint"></span>
-</div>
-
-<div class="step">
-  <h2><span>2</span>Or generate the files and double-click</h2>
-  <button onclick="saveB64('Capture Device.bat','QGVjaG8gb2ZmCmNkIC9kICIlfmRwMCIKaWYgbm90IGV4aXN0IGRldmljZWluZm8uZXhlICgKICBlY2hvIGRldmljZWluZm8uZXhlIHdhcyBub3QgZm91bmQgbmV4dCB0byB0aGlzIGZpbGUuCiAgcGF1c2UKICBleGl0IC9iIDEKKQpkZXZpY2VpbmZvLmV4ZSBkZXZpY2VpbmZvLnR4dAplY2hvLgplY2hvIFNhdmVkOiAlfmRwMGRldmljZWluZm8udHh0CmVjaG8gU2VuZCB0aGF0IGZpbGUgYmFjayB0byB3aG9ldmVyIGJ1aWxkcyB0aGUgcGFja2FnZS4KcGF1c2UK')">Generate Capture Device.bat</button>
-  <button onclick="saveB64('deviceinfo.exe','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cHLABABwKAcAAAYoMwAACm8VAAAKJglySggAcHJuCABwcnIFAHAoBwAABigzAAAKbxUAAAomCXKaCABwcu4FAHBytggAcCgHAAAGKAsAAAYoMwAACm8VAAAKJgly3ggAcChEAAAKb0UAAAooAQAABigzAAAKbxUAAAomCXLyCABwKEYAAApvRwAACigBAAAGKDMAAApvFQAACiYJcgQJAHByDgkAcByNBgAAARMOEQ4Wci4JAHCiEQ4XchgGAHCiEQ4YcjgJAHCiEQ4ZclAJAHCiEQ4acmwJAHCiEQ4bcqAJAHCiEQ4UKAgAAAYoDAAABglyvAkAcHLOCQBwHY0GAAABEw8RDxZy+AkAcKIRDxdyDAoAcKIRDxhyKAoAcKIRDxlyOgoAcKIRDxpyGAYAcKIRDxtyRgoAcKIRDxxycgUAcKIRDxQoCAAABigMAAAGCXJcCgBwcmYKAHAcjQYAAAETEBEQFnIuCQBwohEQF3KSCgBwohEQGHKuCgBwohEQGXLECgBwohEQGnLiCgBwohEQG3L6CgBwohEQFCgIAAAGKAwAAAYJcggLAHByFAsAcB8JjQYAAAETERERFnJGBgBwohERF3JyBQBwohERGHI0CwBwohERGXI+CwBwohERGnJaCwBwohERG3JuCwBwohERHHKECwBwohERHXKiCwBwohERHnLiCgBwohERFCgIAAAGKAwAAAYJcsQLAHBy1AsAcByNBgAAARMSERIWcvgLAHCiERIXcgoMAHCiERIYciAMAHCiERIZckYMAHCiERIacjQLAHCiERIbclwMAHCiERJycAwAcCgIAAAGKAwAAAYJcogMAHBymgwAcBmNBgAAARMTERMWci4JAHCiERMXcrYMAHCiERMYcsYMAHCiERMUKAgAAAYoDAAABgly2AwAcHLqDABwGo0GAAABExQRFBZyLgkAcKIRFBdyFA0AcKIRFBhyLA0AcKIRFBly4goAcKIRFBQoCAAABigMAAAGCXJGDQBwclANAHAbjQYAAAETFREVFnIuCQBwohEVF3J6DQBwohEVGHIYBgBwohEVGXLiCgBwohEVGnKQDQBwohEVcrANAHAoCAAABigMAAAGCW8OAAAKEwcRByg/AAAKAo5pFjFBAhaaEQcWc0gAAAooSQAACnLaDQBwAhaaKDMAAAooQAAACt4dEwhy7g0AcBEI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ZQBkZXRhaWwAU3lzdGVtLlJ1bnRpbWUuSW50ZXJvcFNlcnZpY2VzAE91dEF0dHJpYnV0ZQAuY3RvcgB0AGNscwBwcm9wAHByb3BzAHdoZXJlAGJ5dGVzU3RyAHNiAHByZWZpeAByb3dzAGFyZ3MAU3lzdGVtLlJ1bnRpbWUuQ29tcGlsZXJTZXJ2aWNlcwBDb21waWxhdGlvblJlbGF4YXRpb25zQXR0cmlidXRlAFJ1bnRpbWVDb21wYXRpYmlsaXR5QXR0cmlidXRlAGRldmljZWluZm8AU3RyaW5nAFJlcGxhY2UAVHJpbQBDb25jYXQAVG9Mb3dlckludmFyaWFudABDb250YWlucwBTeXN0ZW0uQ29sbGVjdGlvbnMuR2VuZXJpYwBMaXN0YDEAU3lzdGVtLk5ldC5OZXR3b3JrSW5mb3JtYXRpb24ATmV0d29ya0ludGVyZmFjZQBHZXRBbGxOZXR3b3JrSW50ZXJmYWNlcwBOZXR3b3JrSW50ZXJmYWNlVHlwZQBnZXRfTmV0d29ya0ludGVyZmFjZVR5cGUAUGh5c2ljYWxBZGRyZXNzAEdldFBoeXNpY2FsQWRkcmVzcwBUb1N0cmluZwBnZXRfTGVuZ3RoAG9wX0luZXF1YWxpdHkAZ2V0X0Rlc2NyaXB0aW9uAGdldF9OYW1lAE9wZXJhdGlvbmFsU3RhdHVzAGdldF9PcGVyYXRpb25hbFN0YXR1cwBBcHBlbmRMaW5lAEVudW1lcmF0b3IAR2V0RW51bWVyYXRvcgBnZXRfQ3VycmVudABvcF9FcXVhbGl0eQBNb3ZlTmV4dABJRGlzcG9zYWJsZQBEaXNwb3NlAEFkZABTdHJpbmdDb21wYXJlcgBnZXRfT3JkaW5hbABJQ29tcGFyZXJgMQBTb3J0AFRvQXJyYXkASm9pbgBTeXN0ZW0uTWFuYWdlbWVudABNYW5hZ2VtZW50T2JqZWN0U2VhcmNoZXIATWFuYWdlbWVudE9iamVjdENvbGxlY3Rpb24AR2V0AE1hbmFnZW1lbnRPYmplY3RFbnVtZXJhdG9yAE1hbmFnZW1lbnRCYXNlT2JqZWN0AE1hbmFnZW1lbnRPYmplY3QAZ2V0X0l0ZW0AVG9VcHBlckludmFyaWFudABJc051bGxPckVtcHR5AGdldF9DaGFycwBBcHBlbmQAQ2hhcgBTeXN0ZW0uU2VjdXJpdHkuQ3J5cHRvZ3JhcGh5AFNIQTI1NgBDcmVhdGUARW5jb2RpbmcAZ2V0X0FTQ0lJAEdldEJ5dGVzAEhhc2hBbGdvcml0aG0AQ29tcHV0ZUhhc2gAQnl0ZQBNYW5hZ2VtZW50RGF0ZVRpbWVDb252ZXJ0ZXIARGF0ZVRpbWUAVG9EYXRlVGltZQBNaWNyb3NvZnQuV2luMzIAUmVnaXN0cnlLZXkAUmVnaXN0cnlIaXZlAFJlZ2lzdHJ5VmlldwBPcGVuQmFzZUtleQBPcGVuU3ViS2V5AEdldFZhbHVlAFVJbnQ2NABUcnlQYXJzZQBJbnQzMgBnZXRfVXRjTm93AFN0cmluZ1NwbGl0T3B0aW9ucwBTcGxpdABUcmltRW5kAENvbnNvbGUAV3JpdGUAV3JpdGVMaW5lAEVudmlyb25tZW50AGdldF9NYWNoaW5lTmFtZQBnZXRfVXNlck5hbWUAZ2V0X1VzZXJEb21haW5OYW1lAFRpbWVab25lSW5mbwBnZXRfTG9jYWwAZ2V0X0lkAFN5c3RlbS5HbG9iYWxpemF0aW9uAEN1bHR1cmVJbmZvAGdldF9DdXJyZW50Q3VsdHVyZQBVVEY4RW5jb2RpbmcAU3lzdGVtLklPAEZpbGUAV3JpdGVBbGxUZXh0AEV4Y2VwdGlvbgBnZXRfTWVzc2FnZQAuY2N0b3IAAAABAAMNAAADIAAAAwoAABkwADAAMAAwADAAMAAwADAAMAAwADAAMAAAFyMAIABhAGQAYQBwAHQAZQByADoAIAAAByAAfAAgAAAJcwBrAGkAcAAAB1UAUwBFAAADLAAAWVMARQBMAEUAQwBUACAAVQBVAEkARAAgAEYAUgBPAE0AIABXAGkAbgAzADIAXwBDAG8AbQBwAHUAdABlAHIAUwB5AHMAdABlAG0AUAByAG8AZAB1AGMAdAAACVUAVQBJAEQAAAlOAE8ATgBFAABBMAAzADAAMAAwADIAMAAwADAANAAwADAAMAA1ADAAMAAwADAAMAA2ADAAMAAwADcAMAAwADAAOAAwADAAMAA5AABBMAAwADAAMgAwADAAMAAzADAAMAAwADQAMAAwADAANQAwADAAMAA2ADAAMAAwADcAMAAwADAAOAAwADAAMAA5AAAFeAAyAAAPUwBFAEwARQBDAFQAIAAADSAARgBSAE8ATQAgAAAPIABXAEgARQBSAEUAIAAABTsAIAAAJ3kAeQB5AHkALQBNAE0ALQBkAGQAIABIAEgAOgBtAG0AOgBzAHMAAT9TAE8ARgBUAFcAQQBSAEUAXABNAGkAYwByAG8AcwBvAGYAdABcAEMAcgB5AHAAdABvAGcAcgBhAHAAaAB5AAAXTQBhAGMAaABpAG4AZQBHAHUAaQBkAAADPQAARSMAIABMAHkAcwB0AFYAYQB1AGwAdAAgAGQAZQB2AGkAYwBlAGkAbgBmAG8AIAAoAGcAZQBuAGUAcgBhAHQAZQBkACAAACl5AHkAeQB5AC0ATQBNAC0AZABkAFQASABIADoAbQBtADoAcwBzAFoAAQMpAAALTQBBAEMAUwA9AAALVQBVAEkARAA9AABfRQBSAFIATwBSAD0AUwBNAEIASQBPAFMAIABVAFUASQBEACAAaQBzACAAbQBpAHMAcwBpAG4AZwAgAG8AcgAgAGEAIABwAGwAYQBjAGUAaABvAGwAZABlAHIADQAKAAB1RQBSAFIATwBSADoAIAB0AGgAaQBzACAAUABDACcAcwAgAFMATQBCAEkATwBTACAAVQBVAEkARAAgAGkAcwAgAG0AaQBzAHMAaQBuAGcAIABvAHIAIABhACAAcABsAGEAYwBlAGgAbwBsAGQAZQByACAAKAABBSkALgAAgKFOAG8AIAB1AG4AaQBxAHUAZQAgAGgAYQByAGQAdwBhAHIAZQAgAGkAZAAgAGEAdgBhAGkAbABhAGIAbABlACAALQAgAHMAZQB0ACAAYQAgAFUAVQBJAEQAIABpAG4AIABCAEkATwBTAC8AZgBpAHIAbQB3AGEAcgBlACAAbwByACAAdQBzAGUAIABhAG4AbwB0AGgAZQByACAAUABDAC4AAQtWAEYAUAAzAHwAAAdGAFAAPQAAD1AAQwBOAEEATQBFAD0AAAtVAFMARQBSAD0AAA9EAE8ATQBBAEkATgA9AAARTwBTAF8ATgBBAE0ARQA9AAArVwBpAG4AMwAyAF8ATwBwAGUAcgBhAHQAaQBuAGcAUwB5AHMAdABlAG0AAA9DAGEAcAB0AGkAbwBuAAAXTwBTAF8AVgBFAFIAUwBJAE8ATgA9AAAPVgBlAHIAcwBpAG8AbgAAE08AUwBfAEIAVQBJAEwARAA9AAAXQgB1AGkAbABkAE4AdQBtAGIAZQByAAARTwBTAF8AQQBSAEMASAA9AAAdTwBTAEEAcgBjAGgAaQB0AGUAYwB0AHUAcgBlAAAXTwBTAF8ASQBOAFMAVABBAEwATAA9AAAXSQBuAHMAdABhAGwAbABEAGEAdABlAAAVTwBTAF8AUwBFAFIASQBBAEwAPQAAGVMAZQByAGkAYQBsAE4AdQBtAGIAZQByAAAVTwBTAF8ATABPAEMAQQBMAEUAPQAADUwAbwBjAGEAbABlAAAbTQBBAEMASABJAE4ARQBfAEcAVQBJAEQAPQAAIUMAUwBfAE0AQQBOAFUARgBBAEMAVABVAFIARQBSAD0AAClXAGkAbgAzADIAXwBDAG8AbQBwAHUAdABlAHIAUwB5AHMAdABlAG0AABlNAGEAbgB1AGYAYQBjAHQAdQByAGUAcgAAE0MAUwBfAE0ATwBEAEUATAA9AAALTQBvAGQAZQBsAAARQwBTAF8AVQBVAEkARAA9AAA3VwBpAG4AMwAyAF8AQwBvAG0AcAB1AHQAZQByAFMAeQBzAHQAZQBtAFAAcgBvAGQAdQBjAHQAABVDAFMAXwBTAEUAUgBJAEEATAA9AAAjSQBkAGUAbgB0AGkAZgB5AGkAbgBnAE4AdQBtAGIAZQByAAAlQgBJAE8AUwBfAE0AQQBOAFUARgBBAEMAVABVAFIARQBSAD0AABVXAGkAbgAzADIAXwBCAEkATwBTAAAbQgBJAE8AUwBfAFYARQBSAFMASQBPAE4APQAAI1MATQBCAEkATwBTAEIASQBPAFMAVgBlAHIAcwBpAG8AbgAAGUIASQBPAFMAXwBTAEUAUgBJAEEATAA9AAAVQgBJAE8AUwBfAEQAQQBUAEUAPQAAF1IAZQBsAGUAYQBzAGUARABhAHQAZQAAJ0IATwBBAFIARABfAE0AQQBOAFUARgBBAEMAVABVAFIARQBSAD0AAB9XAGkAbgAzADIAXwBCAGEAcwBlAEIAbwBhAHIAZAAAHUIATwBBAFIARABfAFAAUgBPAEQAVQBDAFQAPQAAD1AAcgBvAGQAdQBjAHQAABtCAE8AQQBSAEQAXwBTAEUAUgBJAEEATAA9AAAdQgBPAEEAUgBEAF8AVgBFAFIAUwBJAE8ATgA9AAAjRQBOAEMATABPAFMAVQBSAEUAXwBTAEUAUgBJAEEATAA9AAArVwBpAG4AMwAyAF8AUwB5AHMAdABlAG0ARQBuAGMAbABvAHMAdQByAGUAABtSAEEATQBfAFQATwBUAEEATABfAE0AQgA9AAAnVABvAHQAYQBsAFAAaAB5AHMAaQBjAGEAbABNAGUAbQBvAHIAeQAAE1QASQBNAEUAWgBPAE4ARQA9AAARQwBVAEwAVABVAFIARQA9AAAJQwBQAFUAXwAAH1cAaQBuADMAMgBfAFAAcgBvAGMAZQBzAHMAbwByAAAJTgBhAG0AZQAAF1AAcgBvAGMAZQBzAHMAbwByAEkAZAAAG04AdQBtAGIAZQByAE8AZgBDAG8AcgBlAHMAADNOAHUAbQBiAGUAcgBPAGYATABvAGcAaQBjAGEAbABQAHIAbwBjAGUAcwBzAG8AcgBzAAAbTQBhAHgAQwBsAG8AYwBrAFMAcABlAGUAZAAAEVIAQQBNAF8AUwBMAE8AVAAAKVcAaQBuADMAMgBfAFAAaAB5AHMAaQBjAGEAbABNAGUAbQBvAHIAeQAAE0IAYQBuAGsATABhAGIAZQBsAAAbRABlAHYAaQBjAGUATABvAGMAYQB0AG8AcgAAEUMAYQBwAGEAYwBpAHQAeQAAC1MAcABlAGUAZAAAFVAAYQByAHQATgB1AG0AYgBlAHIAAAlHAFAAVQBfAAArVwBpAG4AMwAyAF8AVgBpAGQAZQBvAEMAbwBuAHQAcgBvAGwAbABlAHIAABtEAHIAaQB2AGUAcgBWAGUAcgBzAGkAbwBuAAAVQQBkAGEAcAB0AGUAcgBSAEEATQAAHVYAaQBkAGUAbwBQAHIAbwBjAGUAcwBzAG8AcgAAF1AATgBQAEQAZQB2AGkAYwBlAEkARAAADVMAdABhAHQAdQBzAAALRABJAFMASwBfAAAfVwBpAG4AMwAyAF8ARABpAHMAawBEAHIAaQB2AGUAAAlTAGkAegBlAAAbSQBuAHQAZQByAGYAYQBjAGUAVAB5AHAAZQAAE00AZQBkAGkAYQBUAHkAcABlAAAVUABhAHIAdABpAHQAaQBvAG4AcwAAHUIAeQB0AGUAcwBQAGUAcgBTAGUAYwB0AG8AcgAAIUYAaQByAG0AdwBhAHIAZQBSAGUAdgBpAHMAaQBvAG4AAA9WAE8ATABVAE0ARQBfAAAjVwBpAG4AMwAyAF8ATABvAGcAaQBjAGEAbABEAGkAcwBrAAARRABlAHYAaQBjAGUASQBEAAAVVgBvAGwAdQBtAGUATgBhAG0AZQAAJVYAbwBsAHUAbQBlAFMAZQByAGkAYQBsAE4AdQBtAGIAZQByAAAVRgBpAGwAZQBTAHkAcwB0AGUAbQAAE0YAcgBlAGUAUwBwAGEAYwBlAAAXRAByAGkAdgBlAFQAeQBwAGUAPQAzAAARUABSAEkATgBUAEUAUgBfAAAbVwBpAG4AMwAyAF8AUAByAGkAbgB0AGUAcgAAD0QAZQBmAGEAdQBsAHQAABFQAG8AcgB0AE4AYQBtAGUAABFNAE8ATgBJAFQATwBSAF8AAClXAGkAbgAzADIAXwBEAGUAcwBrAHQAbwBwAE0AbwBuAGkAdABvAHIAABdTAGMAcgBlAGUAbgBXAGkAZAB0AGgAABlTAGMAcgBlAGUAbgBIAGUAaQBnAGgAdAAACU4ARQBUAF8AAClXAGkAbgAzADIAXwBOAGUAdAB3AG8AcgBrAEEAZABhAHAAdABlAHIAABVNAEEAQwBBAGQAZAByAGUAcwBzAAAfUABoAHkAcwBpAGMAYQBsAEEAZABhAHAAdABlAHIAAClQAGgAeQBzAGkAYwBhAGwAQQBkAGEAcAB0AGUAcgA9AFQAcgB1AGUAABN3AHIAaQB0AHQAZQBuADoAIAAAHXcAcgBpAHQAZQAgAGYAYQBpAGwAZQBkADoAIAAAD3YAaQByAHQAdQBhAGwAAA12AG0AdwBhAHIAZQAAD2gAeQBwAGUAcgAtAHYAARN2AGUAdABoAGUAcgBuAGUAdAAAB3QAYQBwAAAHdAB1AG4AABFsAG8AbwBwAGIAYQBjAGsAAA1wAHMAZQB1AGQAbwAAE2IAbAB1AGUAdABvAG8AdABoAAALbgBwAGMAYQBwAAATdwBpAHIAZQBzAGgAYQByAGsAABFtAGkAbgBpAHAAbwByAHQAABFjAGUAbABsAHUAbABhAHIAAAd4AG0AbQAAB2wAdABlAAAHdwBhAG4AAAd2AHAAbgAAEXoAZQByAG8AdABpAGUAcgAAE3QAYQBpAGwAcwBjAGEAbABlAAATdwBpAHIAZQBnAHUAYQByAGQAACAgT5CySQ1Fiih4uU9wqU0ACLd6XFYZNOCJAwYdDgQAAQ4OBQACAg4OBQABDhAOAwAADgQAAQIOBQACDg4OCAADHQ4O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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==')">Generate deviceinfo.exe</button>
-  <p class="hint">Save both into the same folder (e.g. Desktop) and double-click <code>Capture Device.bat</code>.
-  It creates <code>deviceinfo.txt</code> in that folder.</p>
-</div>
-
-<div class="step">
-  <h2><span>3</span>Send the generated deviceinfo.txt back</h2>
-  <p>It starts with the lines used for the license and continues with the PC's hardware/OS inventory:</p>
-  <pre>MACS=2CDB07859B25
-UUID=31F2186E-70DD-D241-9F16-A1CC42C2D78F
-FP=...64 hex characters...
-PCNAME=...
-OS_NAME=... / CPU_1=... / RAM_SLOT1=... / GPU_1=... / DISK_1=... / VOLUME_1=... / NET_1=...</pre>
-  <p>Send that whole file back. If you were added as a collaborator on the capture repository, you can add it as
-  <code>devices/deviceinfo.txt</code> instead.</p>
-  <p id="uploadLink" class="hint"></p>
-  <p class="hint">Only this capture page and tool live in the repository - no videos or license keys.
-  The package will be built for this PC. Reinstalling Windows, swapping disks or changing network
-  adapters does not change the fingerprint; replacing the motherboard/BIOS does.</p>
-</div>
-</div>
+pre{background:#0b0b0e;border:1px solid #26262e;border-radius:8px;padding:10px;margin:12px 0 0;font:12px/1.45 Consolas,monospace;white-space:pre-wrap;word-break:break-all;color:#b9b9c6}
+[hidden]{display:none!important}
+</style></head>
+<body><main class="card">
+  <h1>LystVault</h1>
+  <section id="dl">
+    <p class="lead">Register this PC for your LystVault license.</p>
+    <a class="btn" href="Capture%20Device.bat" download>Download Capture Device.bat</a>
+    <p class="hint">Save the file, then double-click it. This page will confirm when the PC is registered.</p>
+    <p class="hint">If Windows asks, choose <b>More info</b> &rarr; <b>Run anyway</b>.</p>
+  </section>
+  <section id="state" hidden aria-live="polite">
+    <p id="title" class="big"></p>
+    <p id="detail" class="hint"></p>
+    <pre id="data" hidden></pre>
+    <button id="retry" class="btn" type="button" hidden>Try again</button>
+  </section>
+</main>
 <script>
-var CMD = "";
-function buildCmd(){
-  var el = document.getElementById("ps");
-  if(location.protocol !== "http:" && location.protocol !== "https:"){
-    el.innerHTML = '<span class="bad">Open this page from its http(s) address (the hosted link), not as a local file, to get the one-line command. You can still use step 2.</span>';
-    CMD = "";
-    return;
+(function () {
+  var RELAYS = ["https://ntfy.adminforge.de", "https://ntfy.hostux.net"];
+  var TOPIC = 'lystvault-capture-7f3c9a1e5b2d4c68';
+  var captured = '';
+  var info = null;
+  var enc = new TextEncoder();
+
+  function $(id) { return document.getElementById(id); }
+  function setStatus(title, detail, cls) {
+    $('dl').hidden = true;
+    $('state').hidden = false;
+    $('title').textContent = title;
+    $('title').className = 'big' + (cls ? ' ' + cls : '');
+    $('detail').textContent = detail || '';
+    $('retry').hidden = true;
+    $('data').hidden = true;
   }
-  var base = location.href.replace(/[^\/]*$/, "");
-  CMD = '$d="$env:TEMP\\lv_capture"; New-Item -ItemType Directory -Force $d | Out-Null; ' +
-        'Invoke-WebRequest -UseBasicParsing "' + base + 'deviceinfo.exe" -OutFile "$d\\deviceinfo.exe"; ' +
-        '& "$d\\deviceinfo.exe" "$env:USERPROFILE\\Desktop\\deviceinfo.txt"; ' +
-        'notepad "$env:USERPROFILE\\Desktop\\deviceinfo.txt"';
-  el.textContent = CMD;
-}
-function copyCmd(){
-  if(!CMD){ return; }
-  var msg = document.getElementById("copyMsg");
-  function ok(){ msg.textContent = "Copied - paste it in PowerShell."; msg.className = "hint good"; }
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(CMD).then(ok).catch(fb);
-  } else fb();
-  function fb(){
-    var ta = document.createElement("textarea"); ta.value = CMD; document.body.appendChild(ta); ta.select();
-    try{ document.execCommand("copy"); ok(); }catch(e){ msg.textContent = "Copy failed - select and copy the command manually."; msg.className = "hint bad"; }
-    document.body.removeChild(ta);
+  function fail(msg) {
+    setStatus('Registration failed', msg + ' Run Capture Device.bat again, or send the deviceinfo.txt saved on your Desktop to your instructor.', 'bad');
+    $('retry').hidden = !captured;
   }
-}
-function saveB64(name, data){
-  var bin = atob(data), len = bin.length, bytes = new Uint8Array(len);
-  for(var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
-  var blob = new Blob([bytes], {type:"application/octet-stream"});
-  var a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
-}
-function repoLink(){
-  var m = location.hostname.match(/^([^.]+)\.github\.io$/i);
-  if(!m) return;
-  var seg = location.pathname.split("/").filter(Boolean)[0];
-  if(!seg) return;
-  var u = "https://github.com/" + m[1] + "/" + seg + "/upload/main/devices";
-  var a = document.createElement("a");
-  a.href = u; a.target = "_blank"; a.rel = "noopener"; a.style.color = "var(--acc)";
-  a.textContent = "Open the repo's devices folder on GitHub to add your file";
-  var el = document.getElementById("uploadLink");
-  el.appendChild(a);
-  el.appendChild(document.createTextNode(" (needs collaborator access)."));
-}
-buildCmd();
-repoLink();
+  function unb64url(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function gunzip(bytes) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('Open this page in Microsoft Edge or Google Chrome.');
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return await new Response(stream).text();
+  }
+  function parseKV(text) {
+    var f = {};
+    for (const raw of text.split(/\r?\n/)) {
+      if (!raw || raw[0] === '#') continue;
+      var i = raw.indexOf('=');
+      if (i < 1) continue;
+      var k = raw.slice(0, i).trim();
+      if (!(k in f)) f[k] = raw.slice(i + 1).trim();
+    }
+    return f;
+  }
+  function validUuid(t) {
+    if (!t) return false;
+    t = t.trim().toUpperCase();
+    if (t.length < 8 || t === 'NONE') return false;
+    var hex = t.replace(/[^0-9A-F]/g, '');
+    if (hex.length < 8) return false;
+    if (!/[1-9A-F]/.test(hex) || !/[0-9A-E]/.test(hex)) return false;
+    return hex !== '03000200040005000006000700080009' && hex !== '00020003000400050006000700080009';
+  }
+  async function sha256hex(s) {
+    var d = await crypto.subtle.digest('SHA-256', enc.encode(s));
+    return Array.from(new Uint8Array(d), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+  function browserInfo() {
+    var rows = [];
+    function add(k, v) {
+      v = String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim();
+      if (v) rows.push(k + '=' + v);
+    }
+    add('BROWSER_UA', navigator.userAgent);
+    add('BROWSER_PLATFORM', navigator.platform);
+    add('BROWSER_LANGS', (navigator.languages || [navigator.language]).join(','));
+    add('BROWSER_TZ', Intl.DateTimeFormat().resolvedOptions().timeZone);
+    add('BROWSER_SCREEN', screen.width + 'x' + screen.height + '@' + (window.devicePixelRatio || 1));
+    add('BROWSER_VIEWPORT', window.innerWidth + 'x' + window.innerHeight);
+    add('BROWSER_CPU', navigator.hardwareConcurrency);
+    add('BROWSER_MEMORY_GB', navigator.deviceMemory);
+    add('BROWSER_TOUCH', navigator.maxTouchPoints);
+    try {
+      var gl = document.createElement('canvas').getContext('webgl');
+      if (gl) {
+        var ext = gl.getExtension('WEBGL_debug_renderer_info');
+        add('BROWSER_GPU', ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+        add('BROWSER_GPU_VENDOR', ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR));
+      }
+    } catch (e) {}
+    return rows.join('\n');
+  }
+  async function submit() {
+    if (!captured) return;
+    setStatus('Registering this PC...', 'Please keep this page open.');
+    var body = captured.replace(/\s+$/, '') + '\n' + browserInfo() + '\n';
+    var last = '';
+    for (var i = 0; i < RELAYS.length; i++) {
+      try {
+        var r = await fetch(RELAYS[i] + '/' + TOPIC, { method: 'POST', body: body });
+        if (r.ok) {
+          setStatus('\u2713 ' + ((info && info.PCNAME) || 'This PC') + ' registered',
+                    'You can close this tab. A copy of deviceinfo.txt is on your Desktop.', 'good');
+          $('data').hidden = false;
+          $('data').textContent = 'UUID ' + info.UUID + '\nFP   ' + info.FP.toLowerCase();
+          return;
+        }
+        last = 'HTTP ' + r.status;
+      } catch (e) {
+        last = (e && e.message) || 'network error';
+      }
+    }
+    fail('The registration service could not be reached (' + last + ').');
+  }
+  $('retry').addEventListener('click', submit);
+  (async function () {
+    var m = location.hash.match(/^#d=(.+)$/);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    setStatus('Reading device info...', '');
+    try {
+      var text = await gunzip(unb64url(m[1]));
+      var f = parseKV(text);
+      if (!validUuid(f.UUID)) throw new Error('This PC did not provide a valid hardware UUID.');
+      if (!/^[0-9a-f]{64}$/i.test(f.FP || '')) throw new Error('The captured fingerprint is invalid.');
+      var fp = await sha256hex('VFP3|' + f.UUID.trim().toUpperCase());
+      if (fp !== f.FP.trim().toLowerCase()) throw new Error('The captured fingerprint does not match the hardware UUID.');
+      info = f;
+      captured = text;
+      await submit();
+    } catch (e) {
+      fail((e && e.message) || 'Could not read the captured data.');
+    }
+  })();
+})();
 </script></body></html>

@@ -1,57 +1,45 @@
 # LystVault - device capture (PUBLIC repo)
 
-This folder is its own small **public** GitHub repository (`lystvault-capture`). Its only
-purpose is to hand the learner a capture link and collect `deviceinfo.txt`.
-
-**ONLY these files belong in this repo:**
-
-- `index.html` - capture page shared with the learner (GitHub Pages, branch `main`, root)
-- `deviceinfo.exe`, `Capture Device.bat` - capture tool (generic, contains no secrets)
-- `devices/` - the generated `deviceinfo.txt` files from learners
-- `devices.db` - SQLite device registry (table `devices(fp, uuid, macs, label, added_at, raw)`; `raw` keeps
-  the full `deviceinfo.txt` inventory)
-- `README_GITHUB.md` - this file
-
-**NEVER push the LystVault project here:** no `builder/`, `src/`, `dist/`, `Player.exe`
-packages, `content/*.lvid`, `license.txt`, license keys, profiles or passwords. Those stay
-offline on the admin PC. The builder's `Publish Capture Page.bat` only stages the whitelist
-above from `share/`; the rest of `D:\CTF\LystVault` is outside this git repo.
-
-## Publish / update
-
-Double-click `Publish Capture Page.bat` in `D:\CTF\LystVault` (asks for GitHub browser
-login the first time). It regenerates `share/` from `builder\bin\deviceinfo.exe`, creates the
-public repo if needed, pushes, enables Pages and prints the link:
-
-`https://<github-user>.github.io/lystvault-capture/`
-
-After that, the link only changes when you update the page/tool. Re-running the .bat pushes
-updates.
-
-Each run of the .bat also merges every `share\devices\*.txt` into `share\devices.db`
-(SQLite, table `devices`) and commits it. The builder itself also records the device into
-`share\devices.db` every time a package is built (label = output folder name). Manual use:
-
-```powershell
-python builder\devices_db.py add received_deviceinfo.txt "learner-name"
-python builder\devices_db.py list
-```
+Small public GitHub repository (`lystvault-capture`) that registers learners' PCs for
+LystVault. **Only capture files live here** - no LystVault sources, packages, license keys,
+videos, profiles or passwords.
 
 ## Learner flow
 
-1. Learner opens the link -> copies the PowerShell command and pastes it (or downloads the
-   two generated files and double-clicks `Capture Device.bat`).
-2. `deviceinfo.txt` (MACS / UUID / FP, 3 lines) is generated on their Desktop.
-3. Learner sends it back, or - if you added them as a collaborator on this public repo -
-   uploads it to `devices/` on GitHub (the page shows that upload link when hosted on
-   github.io). You can also drop a received file into `share\devices\<name>.txt` and
-   double-click `Publish Capture Page.bat` to commit it.
-4. In the builder (`Start Builder.bat`): Device info file -> Browse ->
-   `share\devices\<name>.txt`.
+1. Open https://wolfrec007.github.io/lystvault-capture/
+2. Click **Download Capture Device.bat** and double-click it.
+3. The bat downloads `deviceinfo.exe`, captures this PC (UUID, fingerprint + full
+   hardware/OS inventory), saves `deviceinfo.txt` on the Desktop and opens the page with
+   the captured data in the URL fragment.
+4. The page (browser only) adds browser info, checks the UUID/fingerprint and posts the
+   capture to the public relay topic `lystvault-capture-7f3c9a1e5b2d4c68` on the public ntfy instances in
+   `RELAYS` (adminforge.de, then hostux.net as fallback; ntfy.sh itself blocks browser posts).
+5. A GitHub Action runs `sync_devices.py` every 5 minutes, validates each capture and
+   upserts the row into `devices.db` (commit `Register device`).
 
-Note: `devices/` is public, so each committed `deviceinfo.txt` exposes that PC's UUID and
-MACs. If you prefer, keep the received files off GitHub and only use the link for capture.
+If the page shows a failure, run the bat again or send the `deviceinfo.txt` from the
+learner's Desktop; it can also be dropped into `devices/` and synced locally with
+`python sync_devices.py`.
 
-The page builds the copy-paste PowerShell command from its own address, so it must be opened
-from the hosted http(s) link (not as a local file) for step 1. Step 2 (Generate buttons) works
-everywhere.
+## Files
+
+- `index.html` - simple one-button capture page (GitHub Pages, branch `main`, root)
+- `Capture Device.bat`, `deviceinfo.exe` - the only tool the learner runs
+- `sync_devices.py` - relay -> `devices.db` merge (stdlib only)
+- `.github/workflows/sync-devices.yml` - runs the merge every 5 minutes
+- `devices.db` - SQLite registry: `devices(fp PRIMARY KEY, uuid, macs, label, added_at, raw)`;
+  `raw` holds the full `deviceinfo.txt` plus `BROWSER_*` lines
+- `devices/` - optional manual `deviceinfo.txt` drops
+- `README_GITHUB.md` - this file
+
+## Notes
+
+- Everything in this repo and on the relay is public: UUID, MACs, PC name, Windows user
+  name, printer/volume labels, disk/BIOS serials, browser info.
+- No tokens or write credentials are stored in this repo; the repo only needs the
+  workflow's built-in `GITHUB_TOKEN` (`contents: write`) to commit `devices.db`.
+- GitHub disables scheduled workflows after 60 days without repository activity; a new
+  registration or any push re-enables it (or run `gh workflow run sync-devices.yml`).
+- Relay messages stay cached ~12 hours (large bodies become attachments cached ~3 hours),
+  so normally the next 5-minute run picks them up. Run `python sync_devices.py` manually
+  to merge immediately.
