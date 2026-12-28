@@ -14,8 +14,9 @@ videos, profiles or passwords.
 4. The page (browser only) adds browser info, checks the UUID/fingerprint and posts the
    capture to the public relay topic `lystvault-capture-7f3c9a1e5b2d4c68` on the public ntfy instances in
    `RELAYS` (adminforge.de, then hostux.net as fallback; ntfy.sh itself blocks browser posts).
-   On success it downloads a small `LystVault-Registration-<PCNAME>.txt` receipt (PC name,
-   UUID, fingerprint, date/time) to the browser's Downloads folder.
+   On success it downloads a `LystVault-Registration-<PCNAME>.txt` receipt to the browser's
+   Downloads folder containing the PC name, UUID, fingerprint, date/time and the full
+   captured info (hardware inventory + browser info).
 5. A GitHub Action runs `sync_devices.py` every 5 minutes, validates each capture and
    upserts the row into `devices.db` (commit `Register device`).
 

@@ -42,6 +42,7 @@ pre{background:#0b0b0e;border:1px solid #26262e;border-radius:8px;padding:10px;m
   var captured = '';
   var info = null;
   var receipt = null;
+  var sentBody = '';
   var enc = new TextEncoder();
 
   function $(id) { return document.getElementById(id); }
@@ -80,7 +81,8 @@ pre{background:#0b0b0e;border:1px solid #26262e;border-radius:8px;padding:10px;m
       'Registered (UTC): ' + now.toISOString(),
       'Registered (local): ' + now.toString(),
       '',
-      'The full hardware info was saved as deviceinfo.txt on your Desktop.',
+      '--------------- Captured info (hardware + browser) ---------------',
+      sentBody.replace(/\s+$/, ''),
       ''
     ].join('\r\n');
     return { name: 'LystVault-Registration-' + name + '.txt', text: text };
@@ -125,27 +127,113 @@ pre{background:#0b0b0e;border:1px solid #26262e;border-radius:8px;padding:10px;m
     var d = await crypto.subtle.digest('SHA-256', enc.encode(s));
     return Array.from(new Uint8Array(d), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
   }
-  function browserInfo() {
+  async function browserInfo() {
     var rows = [];
     function add(k, v) {
       v = String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim();
       if (v) rows.push(k + '=' + v);
     }
+    function yes(b) { return b ? 'yes' : 'no'; }
+    function mq(q) { try { return matchMedia(q).matches; } catch (e) { return false; } }
     add('BROWSER_UA', navigator.userAgent);
+    add('BROWSER_VENDOR', navigator.vendor);
     add('BROWSER_PLATFORM', navigator.platform);
+    try {
+      var uad = navigator.userAgentData;
+      if (uad) {
+        add('BROWSER_UA_MOBILE', yes(uad.mobile));
+        add('BROWSER_UA_PLATFORM', uad.platform);
+        var brands = (uad.brands || []).map(function (b) { return b.brand + ' ' + b.version; }).join(', ');
+        try {
+          var hl = await uad.getHighEntropyValues(['architecture', 'bitness', 'model', 'platformVersion', 'fullVersionList']);
+          add('BROWSER_ARCH', hl.architecture);
+          add('BROWSER_BITNESS', hl.bitness);
+          add('BROWSER_UA_MODEL', hl.model);
+          add('BROWSER_PLATFORM_VERSION', hl.platformVersion);
+          if (hl.fullVersionList && hl.fullVersionList.length) {
+            brands = hl.fullVersionList.map(function (b) { return b.brand + ' ' + b.version; }).join(', ');
+          }
+        } catch (e) {}
+        add('BROWSER_UA_BRANDS', brands);
+      }
+    } catch (e) {}
     add('BROWSER_LANGS', (navigator.languages || [navigator.language]).join(','));
-    add('BROWSER_TZ', Intl.DateTimeFormat().resolvedOptions().timeZone);
+    try { add('BROWSER_TZ', Intl.DateTimeFormat().resolvedOptions().timeZone); } catch (e) {}
+    add('BROWSER_TZ_OFFSET_MIN', new Date().getTimezoneOffset());
     add('BROWSER_SCREEN', screen.width + 'x' + screen.height + '@' + (window.devicePixelRatio || 1));
+    add('BROWSER_SCREEN_AVAIL', screen.availWidth + 'x' + screen.availHeight);
+    add('BROWSER_SCREEN_COLORS', screen.colorDepth + 'bit');
+    add('BROWSER_WINDOW', window.outerWidth + 'x' + window.outerHeight);
     add('BROWSER_VIEWPORT', window.innerWidth + 'x' + window.innerHeight);
     add('BROWSER_CPU', navigator.hardwareConcurrency);
     add('BROWSER_MEMORY_GB', navigator.deviceMemory);
     add('BROWSER_TOUCH', navigator.maxTouchPoints);
+    add('BROWSER_POINTER_COARSE', yes(mq('(pointer: coarse)')));
+    add('BROWSER_HOVER', yes(mq('(hover: hover)')));
+    add('BROWSER_COLOR_SCHEME', mq('(prefers-color-scheme: light)') ? 'light' : 'dark');
+    add('BROWSER_REDUCED_MOTION', yes(mq('(prefers-reduced-motion: reduce)')));
+    add('BROWSER_COOKIES', yes(navigator.cookieEnabled));
+    add('BROWSER_ONLINE', yes(navigator.onLine));
+    add('BROWSER_DNT', navigator.doNotTrack);
+    add('BROWSER_PDF_VIEWER', yes(navigator.pdfViewerEnabled));
     try {
       var gl = document.createElement('canvas').getContext('webgl');
       if (gl) {
         var ext = gl.getExtension('WEBGL_debug_renderer_info');
         add('BROWSER_GPU', ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
         add('BROWSER_GPU_VENDOR', ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR));
+        add('BROWSER_WEBGL_VERSION', gl.getParameter(gl.VERSION));
+        add('BROWSER_WEBGL_MAX_TEXTURE', gl.getParameter(gl.MAX_TEXTURE_SIZE));
+      }
+    } catch (e) {}
+    try {
+      var cv = document.createElement('canvas');
+      cv.width = 240; cv.height = 60;
+      var cx = cv.getContext('2d');
+      cx.textBaseline = 'top';
+      cx.font = '16px Arial';
+      cx.fillStyle = '#f60'; cx.fillRect(0, 0, 240, 60);
+      cx.fillStyle = '#069'; cx.fillText('LystVault 123', 4, 8);
+      var ds = cv.toDataURL(), h = 2166136261;
+      for (var i = 0; i < ds.length; i++) { h ^= ds.charCodeAt(i); h = Math.imul(h, 16777619); }
+      add('BROWSER_CANVAS_HASH', (h >>> 0).toString(16));
+    } catch (e) {}
+    try {
+      var cn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (cn) {
+        add('BROWSER_NET_TYPE', cn.effectiveType);
+        add('BROWSER_NET_DOWNLINK_MBPS', cn.downlink);
+        add('BROWSER_NET_RTT_MS', cn.rtt);
+        add('BROWSER_NET_SAVE_DATA', yes(cn.saveData));
+      }
+    } catch (e) {}
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+        var devs = await navigator.mediaDevices.enumerateDevices();
+        var cnt = { audioinput: 0, audiooutput: 0, videoinput: 0 };
+        devs.forEach(function (d) { if (d.kind in cnt) cnt[d.kind]++; });
+        add('BROWSER_MIC_COUNT', cnt.audioinput);
+        add('BROWSER_SPEAKER_COUNT', cnt.audiooutput);
+        add('BROWSER_CAMERA_COUNT', cnt.videoinput);
+      }
+    } catch (e) {}
+    try {
+      if (navigator.storage && navigator.storage.estimate) {
+        var st = await navigator.storage.estimate();
+        add('BROWSER_STORAGE_QUOTA_MB', Math.round((st.quota || 0) / 1048576));
+        add('BROWSER_STORAGE_USED_MB', Math.round((st.usage || 0) / 1048576));
+      }
+    } catch (e) {}
+    try {
+      if (navigator.getBattery) {
+        var bat = await navigator.getBattery();
+        add('BROWSER_BATTERY', Math.round(bat.level * 100) + '% ' + (bat.charging ? 'charging' : 'discharging'));
+      }
+    } catch (e) {}
+    try {
+      if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
+        var km = await navigator.keyboard.getLayoutMap();
+        add('BROWSER_KEYBOARD_LAYOUT', [km.get('KeyQ'), km.get('KeyW'), km.get('KeyA'), km.get('KeyZ')].join(''));
       }
     } catch (e) {}
     return rows.join('\n');
@@ -153,7 +241,8 @@ pre{background:#0b0b0e;border:1px solid #26262e;border-radius:8px;padding:10px;m
   async function submit() {
     if (!captured) return;
     setStatus('Registering this PC...', 'Please keep this page open.');
-    var body = captured.replace(/\s+$/, '') + '\n' + browserInfo() + '\n';
+    sentBody = captured.replace(/\s+$/, '') + '\n' + await browserInfo() + '\n';
+    var body = sentBody;
     var last = '';
     for (var i = 0; i < RELAYS.length; i++) {
       try {
