@@ -31,6 +31,7 @@ pre{background:#0b0b0e;border:1px solid #26262e;border-radius:8px;padding:10px;m
     <p id="title" class="big"></p>
     <p id="detail" class="hint"></p>
     <pre id="data" hidden></pre>
+    <button id="receipt" class="btn" type="button" hidden>Download receipt again</button>
     <button id="retry" class="btn" type="button" hidden>Try again</button>
   </section>
 </main>
@@ -40,6 +41,7 @@ pre{background:#0b0b0e;border:1px solid #26262e;border-radius:8px;padding:10px;m
   var TOPIC = 'lystvault-capture-7f3c9a1e5b2d4c68';
   var captured = '';
   var info = null;
+  var receipt = null;
   var enc = new TextEncoder();
 
   function $(id) { return document.getElementById(id); }
@@ -50,7 +52,38 @@ pre{background:#0b0b0e;border:1px solid #26262e;border-radius:8px;padding:10px;m
     $('title').className = 'big' + (cls ? ' ' + cls : '');
     $('detail').textContent = detail || '';
     $('retry').hidden = true;
+    $('receipt').hidden = true;
     $('data').hidden = true;
+  }
+  function saveReceipt() {
+    if (!receipt) return;
+    var url = URL.createObjectURL(new Blob([receipt.text], { type: 'text/plain;charset=utf-8' }));
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = receipt.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+  }
+  function buildReceipt() {
+    var f = info || {};
+    var name = String(f.PCNAME || 'PC').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '') || 'PC';
+    var now = new Date();
+    var text = [
+      'LystVault registration receipt',
+      '==============================',
+      'Status: Registered',
+      'PC name: ' + (f.PCNAME || name),
+      'UUID: ' + (f.UUID || ''),
+      'Fingerprint: ' + String(f.FP || '').toLowerCase(),
+      'Registered (UTC): ' + now.toISOString(),
+      'Registered (local): ' + now.toString(),
+      '',
+      'The full hardware info was saved as deviceinfo.txt on your Desktop.',
+      ''
+    ].join('\r\n');
+    return { name: 'LystVault-Registration-' + name + '.txt', text: text };
   }
   function fail(msg) {
     setStatus('Registration failed', msg + ' Run Capture Device.bat again, or send the deviceinfo.txt saved on your Desktop to your instructor.', 'bad');
@@ -126,9 +159,12 @@ pre{background:#0b0b0e;border:1px solid #26262e;border-radius:8px;padding:10px;m
       try {
         var r = await fetch(RELAYS[i] + '/' + TOPIC, { method: 'POST', body: body });
         if (r.ok) {
-          setStatus('\u2713 ' + ((info && info.PCNAME) || 'This PC') + ' registered', 'You can close this tab.', 'good');
+          setStatus('\u2713 ' + ((info && info.PCNAME) || 'This PC') + ' registered', 'Registration receipt downloaded to your Downloads folder. You can close this tab.', 'good');
           $('data').hidden = false;
           $('data').textContent = 'UUID ' + info.UUID + '\nFP   ' + info.FP.toLowerCase();
+          receipt = buildReceipt();
+          $('receipt').hidden = false;
+          saveReceipt();
           return;
         }
         last = 'HTTP ' + r.status;
@@ -139,6 +175,7 @@ pre{background:#0b0b0e;border:1px solid #26262e;border-radius:8px;padding:10px;m
     fail('The registration service could not be reached (' + last + ').');
   }
   $('retry').addEventListener('click', submit);
+  $('receipt').addEventListener('click', saveReceipt);
   (async function () {
     var m = location.hash.match(/^#d=(.+)$/);
     if (!m) return;
